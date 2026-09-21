@@ -1,7 +1,5 @@
 # Monitoramento e Controle de Condições Ambientais em Armazenamento de Vacinas
 
-Este repositório contém o projeto final desenvolvido para a disciplina **ENE0440 - Laboratório de Sistemas Microprocessados** da Universidade de Brasília (UnB), sob a orientação do Prof. Dr. William H. C. Sánchez.
-
 O objetivo do sistema é garantir a integridade de insumos imunobiológicos (vacinas) dentro de uma câmara frigorífica simulada, controlando e monitorando ativamente variáveis de temperatura, umidade relativa e luminosidade interna utilizando o microcontrolador **MSP430F5529LP**.
 
 ---
