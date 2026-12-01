@@ -1,13 +1,15 @@
-# Vaccine Storage Monitoring and Control System
+<h1 align="center">Vaccine Storage Monitoring and Control System</h1>
 
 This embedded system is designed to help preserve the integrity of immunobiological supplies (vaccines) inside a simulated storage chamber. The system uses an MSP430F5529 microcontroller to acquire temperature, relative humidity, and light measurements, control ventilation based on temperature, and provide local visual and audible alerts.
-
-A detailed project report (in Portuguese) is available in [`relatorio.pdf`](relatorio.pdf).
 
 <p align="center">
   <img src="imagens/bancada1.jpg" alt="Assembled bench setup" width="33%">
   <img src="imagens/bancada2.jpg" alt="MSP430 LaunchPad and LCD" width="33%">
   <img src="imagens/bancada3.jpg" alt="Chamber interior with fan and DHT11" width="33%">
+</p>
+
+<p align="center">
+  <em>A detailed project report (in Portuguese) is available in <a href="relatorio.pdf"><code>relatorio.pdf</code></a>.</em>
 </p>
 
 ## Overview
