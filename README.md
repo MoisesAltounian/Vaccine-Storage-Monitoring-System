@@ -5,9 +5,9 @@ This embedded system is designed to help preserve the integrity of immunobiologi
 A detailed project report (in Portuguese) is available in [`relatorio.pdf`](relatorio.pdf).
 
 <p align="center">
-  <img src="imagens/bancada4.jpg" alt="Assembled bench setup" width="33%">
-  <img src="imagens/bancada5.jpg" alt="MSP430 LaunchPad and LCD" width="33%">
-  <img src="imagens/bancada6.jpg" alt="Chamber interior with fan and DHT11" width="33%">
+  <img src="imagens/bancada1.jpg" alt="Assembled bench setup" width="33%">
+  <img src="imagens/bancada2.jpg" alt="MSP430 LaunchPad and LCD" width="33%">
+  <img src="imagens/bancada3.jpg" alt="Chamber interior with fan and DHT11" width="33%">
 </p>
 
 ## Overview
