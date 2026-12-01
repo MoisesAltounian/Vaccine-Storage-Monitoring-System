@@ -1,54 +1,183 @@
-# Monitoramento e Controle de Condições Ambientais em Armazenamento de Vacinas
+# Vaccine Storage Monitoring and Control System
 
-O objetivo do sistema é garantir a integridade de insumos imunobiológicos (vacinas) dentro de uma câmara frigorífica simulada, controlando e monitorando ativamente variáveis de temperatura, umidade relativa e luminosidade interna utilizando o microcontrolador **MSP430F5529LP**.
+This embedded system is designed to help preserve the integrity of immunobiological supplies (vaccines) inside a simulated storage chamber. The system uses an MSP430F5529 microcontroller to acquire temperature, relative humidity, and light measurements, control ventilation based on temperature, and provide local visual and audible alerts.
 
----
+A detailed project report (in Portuguese) is available in [`relatorio.pdf`](relatorio.pdf).
 
-## 🛠️ Arquitetura de Hardware e Componentes
+imagem
 
-A integração de hardware foi projetada para isolar a eletrônica de potência dos barramentos sensíveis de leitura analógica:
-- **Núcleo de Processamento:** MSP430F5529LP (Texas Instruments)
-- **Sensor de Temperatura:** LM35 (Transdutor analógico linear com ganho de $10\text{mV/°C}$)
-- **Sensor de Umidade Relativa:** DHT11 (Protocolo digital *Single-Wire*)
-- **Sensor de Luminosidade:** Fotoresistor LDR em divisor de tensão de $10\text{k}\Omega$
-- **Atuador Térmico:** Micro Ventoinha de 12V acionada via Driver Ponte H L298N com alimentação externa
-- **Interface Local (IHM):** Display LCD 2x16 com módulo de comunicação I²C e botão pulsador de navegação de telas
-- **Alarmes:** Buzzer ativo de 5V e LEDs independentes de sinalização de falhas por pino de GPIO
+## Overview
 
----
+The firmware coordinates sensor acquisition, actuator control, alarms, and a local LCD interface. It is organized around a periodic superloop, with hardware timers and interrupts supporting PWM generation, button handling, and audible alerts.
 
-## 💻 Recursos Avançados de Firmware (Linguagem C)
+### Main features
 
-O software foi modelado de forma não bloqueante sob a estrutura de um *superloop*, garantindo determinismo temporal e previsibilidade elétrica:
+- Temperature acquisition with the LM35 analog sensor and a 64-sample moving average.
+- Relative humidity measurement using the DHT11 digital sensor.
+- Relative light-level measurement using an LDR and a voltage divider.
+- Four-state ventilation control with hysteresis and proportional PWM in the heating range.
+- Independent LED indicators for temperature, humidity, and light-level violations.
+- Audible alarm with a five-second confirmation interval for persistent temperature or light-level violations.
+- 16×2 LCD interface with button-based navigation between measurement screens.
 
-1. **Filtro Digital de Média Móvel:** As leituras analógicas do sensor LM35 passam por um filtro circular de 64 amostras para eliminar ruídos de alta frequência induzidos pelo chaveamento magnético do motor elétrico, otimizado via deslocamento de bits à direita (`soma >> 6`).
-2. **Máquina de Estados Térmica com Histerese:**
-   - **Zona Fria (T < 14,0°C):** Ventoinha desligada (0% PWM) para evitar o congelamento das vacinas. O retorno para a zona ideal possui recuo por histerese em 14,0°C.
-   - **Zona Normal (14,0°C < T < 18,0°C):** Ventoinha fixada em 20% de exaustão contínua para homogeneização do ar interno.
-   - **Zona de Aquecimento (18,0°C < T < 23,0°C):** Aceleração linear proporcional do ciclo de trabalho (duty cycle) do PWM entre 20% e 100%. O recuo de retorno obedece à histerese em 17,5°C.
-   - **Zona Crítica (T > 23,0°C):** Ventoinha em saturação máxima de potência (100% PWM). O alarme sonoro desarma apenas ao recuar abaixo de 22,0°C.
-3. **Janela de Confirmação contra Transientes (Debounce Temporal):** Os alarmes acústicos do Buzzer (gerenciados pelo `Timer A1` com clock secundário `ACLK`) incorporam um atraso de validação de $5\text{segundos}$ contínuos, prevenindo falsos positivos causados por oscilações térmicas ou feixes rápidos de luz na abertura de portas.
-4. **Histerese Higrométrica Dupla:** O monitoramento do DHT11 possui duas zonas mortas de amortecimento independentes: acionamento por baixa umidade em 50% com retorno em 55%, e violação por alta umidade em 75% com retorno em 70%.
+## Hardware
 
----
+| Component | Purpose |
+|---|---|
+| MSP430F5529 LaunchPad | Main microcontroller |
+| LM35 | Analog temperature measurement |
+| DHT11 | Relative humidity measurement |
+| LDR and 10 kΩ resistor | Relative light-level measurement |
+| 12 V DC fan | Chamber ventilation |
+| L298N H-bridge module | Fan driver |
+| 16×2 LCD with I²C backpack | Local display |
+| Push button | LCD screen navigation |
+| Active 5 V buzzer | Audible warning |
+| Three LEDs | Temperature, humidity, and light-level indicators |
+| External 12 V supply | Fan power |
 
-## 📊 Resultados Experimentais
+### Pin mapping
 
-Os dados foram coletados em tempo real diretamente dos registradores da memória RAM do microcontrolador durante os ensaios práticos de bancada. 
+| Function | MSP430 pin | Peripheral / interface |
+|---|---|---|
+| LDR | P6.0 | ADC12 channel A0 |
+| LM35 | P6.1 | ADC12 channel A1 |
+| DHT11 | P6.3 | GPIO, single-wire signaling |
+| Fan control | P1.4 | Timer_A0, TA0.3 (PWM) |
+| LCD SDA | P3.0 | I²C |
+| LCD SCL | P3.1 | I²C |
+| Navigation button | P2.6 | GPIO interrupt |
+| Buzzer | P2.4 | GPIO |
+| Temperature LED | P2.0 | GPIO |
+| Light-level LED | P2.2 | GPIO |
+| Humidity LED | P2.3 | GPIO |
 
-*Nota: Os gráficos temporais de validação de Temperatura, PWM, Umidade e Luminosidade estão disponíveis e detalhados no corpo do artigo científico associado (`relatorio.pdf`).*
+The fan is powered from the external 12 V supply and controlled through the L298N driver. The microcontroller and driver circuitry require a common ground.
 
----
+## Firmware architecture
 
-## 🚀 Como Executar o Projeto
+The source code is divided into three main areas:
 
-1. Instale o ambiente de desenvolvimento **Code Composer Studio (CCS Theia)**.
-2. Importe os arquivos.
-3. Conecte a placa MSP430F5529LP via USB e realize o mapeamento físico de pinos conforme descrito na Tabela de Pinagem do relatório.
-4. Compile e execute em modo *Debug*.
+```text
+codigo/
+├── app/
+│   ├── interface.c
+│   ├── interface.h
+│   ├── leds.c
+│   └── leds.h
+├── src/
+│   ├── adc.c / adc.h
+│   ├── button.c / button.h
+│   ├── buzzer.c / buzzer.h
+│   ├── dht11.c / dht11.h
+│   ├── lcd.c / lcd.h
+│   └── pwm.c / pwm.h
+├── utils/
+│   ├── utils.c
+│   └── utils.h
+└── main.c
+```
 
----
+- **`main.c`** initializes the peripherals and coordinates the periodic superloop.
+- **`src/`** contains low-level drivers for ADC, DHT11, PWM, LCD/I²C, button input, and buzzer control.
+- **`app/`** implements application-level display management and LED alarm logic.
+- **`utils/`** contains shared utilities and timing support.
 
-### 👤 Autor
+### Main loop
+
+The main loop runs with a nominal 50 ms delay between iterations. Temperature is sampled and filtered on each iteration; the LDR and DHT11 are read once per second. Thermal actuation is held for the first five seconds after startup to allow the initial temperature reading to stabilize.
+
+### Temperature filtering
+
+The LM35 is read through the MSP430's 12-bit ADC. A circular buffer stores 64 samples, and the firmware maintains a running sum to calculate the moving average efficiently. The filtered value is represented in tenths of a degree Celsius (for example, `253` represents `25.3 °C`).
+
+### Ventilation control
+
+The fan controller uses four states and hysteresis to avoid rapid switching around thresholds.
+
+| State | Temperature condition | Fan command |
+|---|---|---|
+| Cold | Below 13.5 °C; returns to normal at 14.0 °C | 0% |
+| Normal | Normal operating range | 20% |
+| Heating | Above 18.0 °C; returns to normal at 17.5 °C | Proportional increase from 20% to 100% |
+| Critical | At or above 23.0 °C; leaves critical state at 22.0 °C | 100% |
+
+PWM is generated by Timer_A0 on P1.4 (TA0.3), with a configured frequency of 10 kHz.
+
+### Alarms and display
+
+Three LEDs indicate out-of-range temperature, humidity, and light-level conditions. Hysteresis is applied to the alarm thresholds:
+
+| Measurement | Alarm activation | Alarm clear condition |
+|---|---:|---:|
+| Temperature low | Below 13.5 °C | At or above 14.0 °C |
+| Temperature high | Above 18.0 °C | At or below 17.5 °C |
+| Humidity low | Below 50% RH | At or above 55% RH |
+| Humidity high | Above 75% RH | At or below 70% RH |
+| Light level | At or above 35% | At or below 30% |
+
+The buzzer is triggered by persistent temperature or light-level violations after a five-second confirmation interval. Its timing is handled by Timer_A1. The LCD displays the measurements and fan duty cycle; a push button cycles through the overview, temperature, light, and humidity screens.
+
+## Experimental results
+
+The project was tested on a bench setup. The plots below were generated from measurements captured during the experiments and are included in the repository.
+
+### Temperature and alarm response
+
+![Temperature and digital alarm response](imagens/temp_digital.png)
+
+### Temperature and fan PWM response
+
+![Temperature and PWM response](imagens/temp_pwm.png)
+
+### Relative humidity response
+
+![Relative humidity and alarm response](imagens/umidade.png)
+
+### Light-level response
+
+![Light-level and alarm response](imagens/luminosidade.png)
+
+The test report describes a 240-second temperature/ventilation test, a 120-second humidity test, and a 60-second light-level test.
+
+## Development environment
+
+- Code Composer Studio (Theia-based)
+- MSP430F5529 LaunchPad
+- Texas Instruments MSP430 compiler and device support
+
+### Open the project
+
+1. Install Code Composer Studio (Theia-based) with MSP430 device support.
+2. Import the project directory into the IDE as an existing CCS project.
+3. Connect the MSP430F5529 LaunchPad.
+4. Build the project and launch a debug session for the MSP430F5529 target.
+5. Assemble the external sensor and actuator circuit according to the pin mapping and hardware requirements above.
+
+The repository includes CCS project configuration files and the linker command file. The external circuit must be assembled separately.
+
+## Repository contents
+
+```text
+.
+├── codigo/                 # Firmware source code
+├── imagens/                # Experimental plots
+├── relatorio.pdf           # Detailed project report (Portuguese)
+├── lnk_msp430f5529.cmd     # Linker command file
+├── .ccsproject             # Code Composer Studio project settings
+├── .cproject               # Eclipse/CDT project configuration
+└── README.md
+```
+
+## Future work
+
+Potential extensions identified during the project include wireless telemetry through UART-connected Wi-Fi or Bluetooth modules and non-volatile storage for measurement history and event logging.
+
+## Author
+
 - **Moises de Araújo Altounian**
-- Engenharia de Computação, Universidade de Brasília (UnB)
+- Computer Engineering — University of Brasília (UnB)
+
+---
+
+This project was developed as an academic final project.
